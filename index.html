@@ -128,6 +128,26 @@ async function send(url,method,body){
  const res=await fetch(url,{method,headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:body&&JSON.stringify(body)});
  if(res.status==401||res.status==403){token=null;admin=false}
  if(!res.ok)throw 0}
+const PICS=DB.replace(/poems$/,"pics");let pics=null,busy=false;
+async function loadPics(){if(busy)return;busy=true;
+ try{let a=[],next="";do{const res=await fetch(PICS+"?pageSize=50&key="+KEY+(next&&"&pageToken="+encodeURIComponent(next)));if(!res.ok)throw 0;const j=await res.json();
+  (j.documents||[]).forEach(d=>{const f=d.fields||{};a.push({id:d.name.split("/").pop(),k:f.k?.stringValue,img:f.img?.stringValue||"",at:+(f.at?.integerValue||0)})});next=j.nextPageToken||""}while(next);
+  pics=a.sort((x,y)=>y.at-x.at)}catch(e){pics=pics||"error"}
+ busy=false;if(page=="pic"||page=="wall")draw()}
+async function shrink(file){const im=await createImageBitmap(file);let side=1280,q=.85,out;
+ do{const k=Math.min(1,side/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);out=c.toDataURL("image/jpeg",q);side*=.85;q=Math.max(.6,q-.05)}while(out.length>350000);return out}
+function gallery(o,k){
+ if(admin){const b=el("div",L("➕ نئی تصویر شامل کریں","➕ Add picture"),null,"box"),i=el("input"),m=el("div");i.type="file";i.accept="image/*";
+  i.onchange=async()=>{if(!i.files[0])return;m.textContent="⏳";try{await send(PICS,"POST",{fields:{k:{stringValue:k},img:{stringValue:await shrink(i.files[0])},at:{integerValue:String(Date.now())}}});await loadPics()}catch(e){m.textContent=L("❌ تصویر محفوظ نہیں ہوئی","❌ Picture not saved")}};
+  b.append(i,m);o.append(b)}
+ if(pics===null){o.append(el("p","⏳",null,"box"));loadPics();return}
+ const list2=pics==="error"?[]:pics.filter(p=>p.k==k&&p.img.startsWith("data:image/"));
+ if(!list2.length)o.append(el("p",pics==="error"?L("تصویریں لوڈ نہیں ہوئیں","Pictures did not load"):L("ابھی کوئی تصویر نہیں","No pictures yet"),null,"box"));
+ list2.forEach(p=>{const a=el("article"),im=el("img"),acts=el("div",null,null,"acts");im.src=p.img;im.alt="";im.style.cssText="width:100%;border-radius:1rem;margin-bottom:.6rem";
+  const dl=el("a","⬇️ Save");dl.href=p.img;dl.download="urdu-poetry-"+p.id+".jpg";dl.style.color="inherit";
+  acts.append(dl,el("button","📤 Share",async()=>{try{const f=new File([await(await fetch(p.img)).blob()],"poetry.jpg",{type:"image/jpeg"});await navigator.share({files:[f]})}catch(e){}}));
+  if(admin)acts.append(sure("🗑️",()=>send(PICS+"/"+p.id,"DELETE").then(()=>{pics=pics.filter(x=>x!==p);draw()},()=>alert("Delete failed"))));
+  a.append(im,acts);o.append(a)})}
 function card(t){
  const a=el("article");let shown=set.lang=="en"&&R[t]||t;const p=el("p",shown);p.dir="auto";
  const cp=el("button","📋 Copy",()=>copy(shown,cp));
@@ -196,10 +216,10 @@ function apply(){
  r.style.setProperty("--a",c[0]);r.style.setProperty("--b",c[1]);r.style.setProperty("--fs",[1.05,1.25,1.6][set.size]+"rem");r.lang=set.lang;r.dir=L("rtl","ltr")}
 function draw(){
  const o=$("out"),top=$("top"),ft=$("foot");o.textContent=top.textContent=ft.textContent="";$("title").textContent="🪶 "+(set.name||L("Urdu Poetry","Urdu Poetry"));$("sname")&&($("sname").textContent=set.name||"Urdu Poetry");
- [["home",L("شاعری","Poetry")],[21,L("کہانی","Stories")],["wall",L("وال پیپر","Wallpaper")],[22,L("ہندی","Hindi")],[23,"English"]].forEach(([k,n])=>top.append(el("button",n,()=>{if(typeof k=="number"){page="home";cur=k}else{page=k;cur=null}draw()},(page=="home"?(cur??"home"):page)===k?"on":"")));
+ [["home",L("شاعری","Poetry")],[21,L("کہانی","Stories")],["wall",L("وال پیپر","Wallpaper")],["pic",L("اردو","Urdu")],[22,L("ہندی","Hindi")],[23,"English"]].forEach(([k,n])=>top.append(el("button",n,()=>{if(typeof k=="number"){page="home";cur=k}else{page=k;cur=null}draw()},(page=="home"?(cur??"home"):page)===k?"on":"")));
  [["home","🏠",L("ہوم","Home")],["fav","❤️",L("پسندیدہ","Saved")],["write","✍️",L("لکھیں","Write")],["set","⚙️",L("سیٹنگ","Settings")]].forEach(([k,i,n])=>{const b=el("button",n,()=>{page=k;cur=null;q="";draw()},page==k?"on":"");b.prepend(el("b",i));ft.append(b)});
  if(page=="fav")list(o,fav);else if(page=="write")writePage(o);else if(page=="set")settings(o);
- else if(page=="wall")o.append(el("article",L("خواب وہی جو جگائے رکھیں","Khwab wahi jo jagaye rakhein"),null,"wall"));
+ else if(page=="wall"||page=="pic")gallery(o,page);
  else if(cur!==null){const c=all().find(c=>c.id===cur);const bk=el("button",L("→","←"),()=>{cur=null;draw()},"back");bk.ariaLabel="Back";o.append(bk);if(c){o.append(el("button",L("➕ اپنی شاعری شامل کریں","➕ Add your poetry"),()=>{pick=c.id;page="write";cur=null;draw()},"on"));o.append(el("h2",c.ur+" · "+c.en))}list(o,c?poems(c):[])}
  else grid(o)}
 $("lang").onclick=()=>{set.lang=L("en","ur");save("set",set);apply();draw()};
