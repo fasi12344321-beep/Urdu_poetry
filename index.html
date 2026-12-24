@@ -133,13 +133,27 @@ function grid(o){
   if(q){list(g,all().flatMap(poems).filter(t=>(t+" "+(R[t]||"")).toLowerCase().includes(q.toLowerCase())));return}
   g.className="grid";const fv=el("button","پسندیدہ",()=>{page="fav";draw()});fv.prepend(el("i","❤️"));fv.append(el("small","Favourites ("+fav.length+")"));g.append(fv);all().forEach(c=>{const b=el("button",c.ur,()=>{cur=c.id;draw()});b.prepend(el("i",c.ic));if(c.en!==c.ur)b.append(el("small",c.en));g.append(b)})};
  s.oninput=()=>{q=s.value.trim();fill()};fill()}
+function toRoman(u){
+ const W={};"میں:mein,ہے:hai,ہیں:hain,کا:ka,کی:ki,کے:ke,کو:ko,سے:se,نے:ne,پر:par,پہ:pe,تو:tu,تم:tum,ہم:hum,وہ:wo,یہ:ye,اور:aur,نہیں:nahin,نہ:na,بھی:bhi,ہی:hi,دل:dil,عشق:ishq,محبت:mohabbat,زندگی:zindagi,کیا:kya,کیوں:kyun,کوئی:koi,کچھ:kuch,جو:jo,اس:is,ان:un,مجھے:mujhe,تجھے:tujhe,تمہیں:tumhein,ہمیں:humein,میرا:mera,میری:meri,میرے:mere,تیرا:tera,تیری:teri,تیرے:tere,اپنا:apna,اپنی:apni,اپنے:apne,ہر:har,اب:ab,جب:jab,تب:tab,پھر:phir,مگر:magar,اگر:agar,لیکن:lekin,بہت:bohat,خوش:khush,خواب:khwab,یاد:yaad,رات:raat,دن:din,بات:baat,ساتھ:saath,آج:aaj,کل:kal,ماں:maa,دوست:dost,وقت:waqt,دنیا:duniya,خدا:khuda,اللہ:Allah,دعا:dua,چاند:chaand,پھول:phool,بارش:baarish,عید:Eid,مبارک:mubarak,لیے:liye,ہوا:hua,ہوئی:hui,ہوئے:hue,ہو:ho,تھا:tha,تھی:thi,تھے:the,گیا:gaya,گئی:gayi,گئے:gaye,رہا:raha,رہی:rahi,رہے:rahe,کر:kar,ایک:ek,اک:ik,کہ:ke,آنکھ:aankh,آنکھوں:aankhon,غم:gham,درد:dard,وفا:wafa,جان:jaan,نظر:nazar,لوگ:log,خوشی:khushi,سفر:safar,راہ:raah".split(",").forEach(x=>{const[a,b]=x.split(":");W[a]=b});
+ const C={"ا":"a","آ":"aa","ب":"b","پ":"p","ت":"t","ٹ":"t","ث":"s","ج":"j","چ":"ch","ح":"h","خ":"kh","د":"d","ڈ":"d","ذ":"z","ر":"r","ڑ":"r","ز":"z","ژ":"zh","س":"s","ش":"sh","ص":"s","ض":"z","ط":"t","ظ":"z","ع":"a","غ":"gh","ف":"f","ق":"q","ک":"k","گ":"g","ل":"l","م":"m","ن":"n","ں":"n","و":"o","ہ":"h","ھ":"h","ء":"","ئ":"i","ی":"i","ے":"e","ؤ":"o","أ":"a","ۃ":"t","َ":"a","ِ":"i","ُ":"u","ّ":""};
+ const word=w=>{const k=w.replace(/[\u064B-\u0652\u0670]/g,"");if(W[k])return W[k];
+  const a=[...w];return a.map((c,i)=>{const first=i==0,last=i==a.length-1;
+   if(c=="ی")return first?"y":last?"i":"ee";if(c=="و")return first?"w":"o";
+   if(c=="ہ"&&last&&i)return"a";if(c=="ا"&&!first)return"a";
+   let r=C[c]??c;
+   if(i&&!last&&!"اآویےہھںع".includes(c)&&a[i+1]&&!"اآویےہھںَُِّ".includes(a[i+1])&&!"اآویے".includes(a[i-1])&&i%2==1)r+="a";
+   return r}).join("")};
+ return u.replace(/[\u0621-\u065F\u0670-\u06D3\u06D5]+/g,word).replace(/۔/g,".").replace(/،/g,",").replace(/؟/g,"?")}
 function writePage(o){
- const f=el("form",null,null,"box"),sel=el("select"),tx=el("textarea"),m=el("div");
+ const f=el("form",null,null,"box"),sel=el("select"),tx=el("textarea"),m=el("div");let ur=null,last=[];
+ const rb=el("button","Roman",e=>{e.preventDefault();
+  if(ur!==null){last=[ur,tx.value];tx.value=ur;ur=null;rb.textContent="Roman"}
+  else if(/[\u0621-\u06D3]/.test(tx.value)){ur=tx.value;tx.value=last[0]===ur?last[1]:toRoman(ur);rb.textContent="اردو"}});
  all().forEach(c=>sel.add(new Option(L(c.ur,c.en),c.id)));
  if(pick!==null)sel.value=pick;
  tx.rows=4;tx.required=true;tx.placeholder=L("اپنی شاعری لکھیں","Write your poetry");tx.dir="auto";
- f.append(sel,tx,el("button",L("💾 محفوظ کریں","💾 Save"),null,"on"),m);
- f.onsubmit=e=>{e.preventDefault();const t=tx.value.trim(),c=all().find(c=>String(c.id)==sel.value);if(!t||!c)return;mine.push([c.id,t]);save("mine",mine);tx.value="";m.textContent="✅"};
+ f.append(sel,tx,rb,el("button",L("💾 محفوظ کریں","💾 Save"),null,"on"),m);
+ f.onsubmit=e=>{e.preventDefault();const t=(ur!==null?ur:tx.value).trim(),c=all().find(c=>String(c.id)==sel.value);if(!t||!c)return;const r=(ur!==null?tx.value:last[0]===tx.value?last[1]:"").trim();mine.push([c.id,t,r]);if(r)R[t]=r;ur=null;last=[];rb.textContent="Roman";save("mine",mine);tx.value="";m.textContent="✅"};
  o.append(f)}
 function settings(o){
  const box=(title,...kids)=>{const b=el("div",null,null,"box"),r=el("div",null,null,"row");r.append(...kids);b.append(el("div",title),r);o.append(b);return b};
@@ -173,6 +187,7 @@ $("title").onclick=()=>{if(++taps===5){page="set";cur=null;draw()}};
 const d1=draw;let back=false;
 draw=()=>{d1();if(back)return;const h=history.state;if(!h||h.page!==page||h.cur!==cur)history[h?"pushState":"replaceState"]({page,cur},"")};
 addEventListener("popstate",e=>{if(!e.state)return;({page,cur}=e.state);q="";back=true;apply();draw();back=false});
+mine.forEach(m=>{if(m[2])R[m[1]]=m[2]});
 apply();draw();
 </script>
 <script>navigator.serviceWorker&&navigator.serviceWorker.register("sw.js")</script>
