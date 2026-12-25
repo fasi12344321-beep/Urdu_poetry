@@ -589,7 +589,7 @@ function settings(o){
  box(L("✏️ ایپ کا نام","✏️ App name")).append(nm,el("button",L("محفوظ کریں","Save"),()=>{set.name=nm.value.trim();save("set",set);draw()},"on"));}
  box(L("✒️ لکھائی کا انداز","✒️ Font style"),...FONTS.map(([v,n])=>{const b=opt("font",v,n);b.style.fontFamily='"'+v+'"';return b}));
  box(L("🔠 لکھائی کا سائز","🔠 Text size"),opt("size",0,"A−"),opt("size",1,"A"),opt("size",2,"A+"));
- box(L("🌐 زبان","🌐 Language"),opt("lang","ur","اردو"),opt("lang","en","Roman"));
+ box(L("🌐 زبان","🌐 Language"),opt("lang","ur","اردو"),opt("lang","en","English"));
  box(L("🌙 ظاہری انداز","🌙 Appearance"),opt("light",false,"🌙 Dark Mode"),opt("light",true,"☀️ Light Mode"));
  box(L("🎨 رنگوں کا تھیم","🎨 Colour theme"),opt("theme",0,"🟡 Gold"),opt("theme",1,"🟢 Green"),opt("theme",2,"🔵 Blue"),opt("theme",3,"🟠 Sunset"));
  if(!admin)return;
@@ -612,8 +612,21 @@ function draw(){
  else if(page=="wall"||page=="pic")gallery(o,page);
  else if(cur!==null){const c=all().find(c=>c.id===cur);const bk=el("button",L("→","←"),()=>{cur=null;draw()},"back");bk.ariaLabel="Back";o.append(bk);if(c){o.append(el("button",L("➕ اپنی شاعری شامل کریں","➕ Add your poetry"),()=>{pick=c.id;page="write";cur=null;draw()},"on"));o.append(el("h2",c.ur+" · "+c.en));const tools=el("div",null,null,"row tools"),keep=()=>{save("set",set);apply();draw()};tools.append(el("button","Aa",()=>{set.size=(set.size+1)%3;keep()}),el("button",set.light?"🌙":"☀️",()=>{set.light=!set.light;keep()}));o.append(tools)}list(o,c?poems(c):[])}
  else{o.append(el("button",L("🖼️ اپنی تصویر پر شاعری لکھیں","🖼️ Write poetry on your photo"),()=>photo(""),"on wide"));special(o);daily(o);grid(o)}}
-$("lang").onclick=()=>{set.lang=L("en","ur");save("set",set);apply();draw()};
-const d0=draw;draw=()=>{d0();$("lang").textContent=L("🌐 Roman","🌐 اردو")};
+const langButton=$("lang");
+langButton.type="button";
+langButton.setAttribute("aria-label","Change app language");
+langButton.onclick=()=>{
+ set.lang=set.lang==="ur"?"en":"ur";
+ save("set",set);
+ apply();
+ draw();
+};
+const d0=draw;draw=()=>{
+ d0();
+ const b=$("lang");
+ b.textContent=set.lang==="ur"?"🌐 English":"🌐 اردو";
+ b.setAttribute("aria-label",set.lang==="ur"?"Switch to English":"Switch to Urdu");
+};
 $("title").onclick=()=>{if(++taps===5){page="set";cur=null;draw()}};
 const d9=draw;draw=()=>{d9();$("hero").hidden=page!=="home"||cur!==null};
 const APP_HISTORY="urdu-poetry-app";let back=false;
