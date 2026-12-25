@@ -1,2 +1,36 @@
-self.addEventListener("install",e=>e.waitUntil(caches.open("v1").then(c=>c.addAll(["./","index.html","manifest.json","icon-192.png","icon-512.png"]))));
-self.addEventListener("fetch",e=>{if(e.request.method!="GET")return;e.respondWith(fetch(e.request).then(r=>{const c=r.clone();if(r.ok)caches.open("v1").then(x=>x.put(e.request,c));return r}).catch(()=>caches.match(e.request)))});
+const CACHE_NAME = "urdu-poetry-shell-v2";
+const APP_SHELL = ["./", "./index.html", "./manifest.json", "./privacy.html"];
+
+self.addEventListener("install", event => {
+  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener("activate", event => {
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key)))).then(() => self.clients.claim()));
+});
+
+self.addEventListener("fetch", event => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  // Keep Firebase, Google Fonts, and other third-party requests out of this app-shell cache.
+  if (url.origin !== self.location.origin) return;
+
+  if (request.mode === "navigate") {
+    event.respondWith(fetch(request).then(response => {
+      if (response.ok) { const copy = response.clone(); caches.open(CACHE_NAME).then(cache => cache.put(request, copy)); }
+      return response;
+    }).catch(async () => (await caches.match(request)) || (await caches.match("./index.html"))));
+    return;
+  }
+
+  event.respondWith(caches.match(request).then(cached => {
+    const network = fetch(request).then(response => {
+      if (response.ok && (url.pathname.endsWith(".js") || url.pathname.endsWith(".css") || url.pathname.endsWith(".png") || url.pathname.endsWith(".json") || url.pathname.endsWith(".html"))) {
+        const copy = response.clone(); caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+      }
+      return response;
+    });
+    return cached || network;
+  }).catch(() => caches.match(request)));
+});
