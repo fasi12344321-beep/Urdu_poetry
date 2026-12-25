@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Urdu Poetry</title>
 <meta name="claude:search" content="An Urdu shayari and jokes app. Browse categories, read poetry on colourful cards, search, save favourites, copy or share on WhatsApp.">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&family=Gulzar&family=Amiri&family=Lateef&family=Aref+Ruqaa&family=Reem+Kufi&display=swap" rel="stylesheet">
 <style>
 :root{--a:#8b5cf6;--b:#ec4899;--bg:#0f0a1f;--ink:#f4efff;--glass:#ffffff14;--fs:1.25rem;color-scheme:dark;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 body{margin:0;min-height:100vh;background:radial-gradient(circle at 15% 0,#3b1a75,transparent 55%),radial-gradient(circle at 100% 90%,#6b1750,transparent 50%),var(--bg);color:var(--ink);font-family:"Noto Nastaliq Urdu",sans-serif;line-height:2.2}
@@ -66,11 +66,34 @@ nav.foot button{background:none;border-radius:1.5rem}
 .status p{font-size:1.8rem;line-height:3;white-space:pre-line}
 .status small{opacity:.7}
 .status span{position:absolute;bottom:calc(1rem + env(safe-area-inset-bottom));font-size:.75rem;opacity:.6}
+#clock{text-align:center;font-size:.85rem;letter-spacing:.08em;color:#ffd58a;opacity:.85}
+nav.foot button{min-width:0;flex:1;padding:.2rem}
+#menu{float:inline-start;font-size:1.3rem}
+.shade{position:fixed;inset:0;z-index:8;background:#0009}
+.side{position:absolute;top:0;bottom:0;inset-inline-start:0;width:min(17rem,80%);overflow:auto;background:#1a1033;padding:calc(1rem + env(safe-area-inset-top)) .8rem;display:flex;flex-direction:column;gap:.5rem}
+@keyframes drift{to{background-position:100% 100%,0 0,0 0}}
+body{background-size:160% 160%,140% 140%,auto;animation:drift 14s ease-in-out infinite alternate}
+@keyframes pop{from{opacity:0;transform:translateY(1rem)}}
+article,.grid button,.box{animation:pop .45s both}
+.today{border:2px solid #ffd58a;background:linear-gradient(150deg,#8b5cf655,#ec489944)}
+.today small{color:#ffd58a}
+#top button,nav.foot button,.acts button{transition:transform .15s}
+button:active{transform:scale(.93)}
+h2{text-align:center;color:#ffd58a}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.wide{display:block;width:100%;margin:.4rem 0}
+.acts{flex-wrap:wrap;gap:.3rem}
+.acts button{font-size:.75rem!important;padding:0 .55rem;height:2.3rem;width:auto;white-space:nowrap;border-radius:2rem}
+.shade{z-index:15}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-width:30rem;margin:auto;display:grid;grid-template-columns:1fr 1fr;gap:.5rem;background:#1a1033;border-radius:1.5rem 1.5rem 0 0;padding:1rem 1rem calc(1rem + env(safe-area-inset-bottom))}
+.sheet small{grid-column:1/-1;text-align:center;opacity:.7}
+.status textarea,.status select,.status .row,.status canvas{flex:none}
+.status .row{max-width:100%}
 </style>
 <link rel="manifest" href="manifest.json">
 </head>
 <body><div id="splash"><i>🪶</i><b id="sname">Urdu Poetry</b><span>لفظوں کی خوشبو · Words that bloom</span><button class="on" onclick="this.parentNode.remove()">شروع کریں · Start</button><div class="by" dir="ltr">fassi_writes</div></div>
-<div class="wrap"><button id="lang"></button><h1 id="title"></h1><div id="top" class="row"></div><main id="out"></main><div class="by" dir="ltr">fassi_writes</div></div><nav class="foot" id="foot"></nav>
+<div class="wrap"><button id="menu" aria-label="Menu">☰</button><button id="lang"></button><h1 id="title"></h1><div id="clock" dir="ltr"></div><div id="top" class="row"></div><main id="out"></main><div class="by" dir="ltr">fassi_writes</div></div><nav class="foot" id="foot"></nav>
 <script>
 const D=[
 ["محبت","❤️",["تیرے نام سے مہکتی ہے ہر شام میری\nتو ساتھ ہو تو آسان ہے ہر راہ میری"]],
@@ -108,8 +131,8 @@ function load(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){re
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 let fav=load("fav",[]),mine=load("mine",[]),cats=load("cats",[]),gone=load("gone",[]),set=load("set",{lang:"ur",theme:0,size:1}),page="home",cur=null,q="",pick=null,admin=false,taps=0;
 const L=(u,e)=>set.lang=="ur"?u:e;
-const all=()=>[...D.map((d,i)=>({id:i,ur:d[0],en:EN[i],ic:d[1],base:d[2]})),...cats.map(c=>({id:c.id,ur:c.n,en:c.n,ic:c.ic,base:[]}))].filter(c=>!gone.includes(c.id));
-const poems=c=>[...cloud.filter(p=>p.cat==String(c.id)).map(p=>p.t),...mine.filter(m=>m[0]==c.id).map(m=>m[1]).reverse(),...c.base];
+const all=()=>[...D.map((d,i)=>({id:i,ur:d[0],en:EN[i],ic:d[1],base:d[2]})),...cats.map(c=>({id:c.id,ur:c.n,en:c.n,ic:c.ic,base:[]})),...cloud.filter(p=>p.cat=="_cat").slice().reverse().map(p=>({id:"k"+p.id,doc:p.id,ur:p.t,en:p.r||p.t,ic:p.ic||"📌",base:[]}))].filter(c=>!gone.includes(c.id));
+const poems=c=>[...cloud.filter(p=>p.cat==String(c.id)).map(p=>p.t),...mine.filter(m=>m[0]==c.id).map(m=>m[1]).reverse(),...c.base].filter(t=>!cloud.some(p=>p.cat=="_hide"&&p.t===t));
 function el(t,x,f,cl){const e=document.createElement(t);if(x)e.textContent=x;if(f)e.onclick=f;if(cl)e.className=cl;return e}
 function sure(label,fn){return el("button",label,e=>{const b=e.currentTarget;if(b.dataset.ok)return fn();b.dataset.ok=1;b.textContent=L("پکا؟","Sure?")})}
 function copy(t,b){
@@ -121,9 +144,9 @@ const roman=()=>cloud.forEach(p=>{if(p.r)R[p.t]=p.r});
 async function refresh(){
  try{let all2=[],next="";
   do{const res=await fetch(DB+"?pageSize=300&key="+KEY+(next&&"&pageToken="+encodeURIComponent(next)));if(!res.ok)return;const j=await res.json();
-   (j.documents||[]).forEach(d=>{const f=d.fields||{};all2.push({id:d.name.split("/").pop(),cat:f.cat?.stringValue,t:f.t?.stringValue||"",r:f.r?.stringValue||"",at:+(f.at?.integerValue||0)})});next=j.nextPageToken||""}while(next);
+   (j.documents||[]).forEach(d=>{const f=d.fields||{};all2.push({id:d.name.split("/").pop(),cat:f.cat?.stringValue,t:f.t?.stringValue||"",r:f.r?.stringValue||"",ic:f.ic?.stringValue||"",at:+(f.at?.integerValue||0)})});next=j.nextPageToken||""}while(next);
   cloud=all2.sort((a,b)=>b.at-a.at);save("cloud",cloud);roman();
-  if(page!="write"&&page!="set"&&document.activeElement?.tagName!="INPUT")draw()}catch(e){}}
+  if(page!="write"&&page!="set"&&!["INPUT","TEXTAREA"].includes(document.activeElement?.tagName))draw()}catch(e){}}
 async function send(url,method,body){
  const res=await fetch(url,{method,headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:body&&JSON.stringify(body)});
  if(res.status==401||res.status==403){token=null;admin=false}
@@ -148,18 +171,102 @@ function gallery(o,k){
   acts.append(dl,el("button","📤 Share",async()=>{try{const f=new File([await(await fetch(p.img)).blob()],"poetry.jpg",{type:"image/jpeg"});await navigator.share({files:[f]})}catch(e){}}));
   if(admin)acts.append(sure("🗑️",()=>send(PICS+"/"+p.id,"DELETE").then(()=>{pics=pics.filter(x=>x!==p);draw()},()=>alert("Delete failed"))));
   a.append(im,acts);o.append(a)})}
+const PEND=DB.replace(/poems$/,"pending");let pend=null,sent=0;
+async function loadPend(){try{const res=await fetch(PEND+"?pageSize=50",{headers:{Authorization:"Bearer "+token}});if(!res.ok)throw 0;pend=((await res.json()).documents||[]).map(d=>({id:d.name.split("/").pop(),t:d.fields?.t?.stringValue||"",p:d.fields?.p?.stringValue}))}catch(e){pend=[]}if(page=="trend")draw()}
+const ROOT=DB.replace(/\/poems$/,"");let likes={},coms=[],liked=load("liked",[]),open2=null,at2=0;
+async function getAll(c){let a=[],next="";do{const res=await fetch(ROOT+"/"+c+"?pageSize=300&key="+KEY+(next&&"&pageToken="+encodeURIComponent(next)));if(!res.ok)throw 0;const j=await res.json();a.push(...(j.documents||[]));next=j.nextPageToken||""}while(next);return a}
+async function loadSocial(){if(Date.now()-at2<30000)return;at2=Date.now();
+ try{const[l,c]=await Promise.all([getAll("likes"),getAll("comments")]);l.forEach(d=>likes[d.name.split("/").pop()]=+(d.fields?.n?.integerValue||0));
+  coms=c.map(d=>({id:d.name.split("/").pop(),p:d.fields?.p?.stringValue,t:d.fields?.t?.stringValue||"",at:+(d.fields?.at?.integerValue||0)})).sort((x,y)=>x.at-y.at);
+  if(page=="trend"&&!["INPUT","TEXTAREA"].includes(document.activeElement?.tagName))draw()}catch(e){}}
+function social(a,p){
+ const row=el("div",null,null,"acts"),mine2=liked.includes(p.id),list3=coms.filter(c=>c.p===p.id);
+ const lk=el("button",(mine2?"👍 ":"👍🏻 ")+(likes[p.id]||0),async()=>{if(liked.includes(p.id))return;lk.disabled=true;
+  try{const res=await fetch(ROOT+":commit?key="+KEY,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({writes:[{transform:{document:ROOT.split("/v1/")[1]+"/likes/"+p.id,fieldTransforms:[{fieldPath:"n",increment:{integerValue:"1"}}]}}]})});if(!res.ok)throw 0;liked.push(p.id);save("liked",liked);likes[p.id]=(likes[p.id]||0)+1;draw()}catch(e){lk.disabled=false}},mine2?"on":"");
+ row.append(lk,el("button","💬 "+list3.length,()=>{open2=open2===p.id?null:p.id;draw()}));a.append(row);
+ if(open2!==p.id)return;
+ list3.forEach(c=>{const d=el("div",c.t,null,"box");d.dir="auto";if(admin)d.append(sure("🗑️",()=>send(ROOT+"/comments/"+c.id,"DELETE").then(()=>{coms=coms.filter(x=>x!==c);draw()},()=>{})));a.append(d)});
+ const f=el("form"),i=el("input"),m=el("div");i.required=true;i.maxLength=300;i.dir="auto";i.placeholder=L("تبصرہ لکھیں","Write a comment");
+ f.append(i,el("button",L("بھیجیں","Send"),null,"on"),m);
+ f.onsubmit=async e=>{e.preventDefault();const t=i.value.trim();if(!t||Date.now()-sent<30000){m.textContent=L("تھوڑا انتظار کریں","Please wait a moment");return}
+  try{const res=await fetch(PEND+"?key="+KEY,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({fields:{t:{stringValue:t},p:{stringValue:p.id},at:{integerValue:String(Date.now())}}})});if(!res.ok)throw 0;sent=Date.now();i.value="";pend=null;m.textContent=L("✅ منظوری کے بعد نظر آئے گا","✅ It will appear after approval")}catch(x){m.textContent="❌"}};
+ a.append(f)}
+function trendForm(o){
+ const f=el("form",null,null,"box"),tx=el("textarea"),m=el("div");tx.rows=3;tx.required=true;tx.maxLength=900;tx.dir="auto";tx.placeholder=L("اپنی شاعری یہاں لکھیں","Write your poetry here");
+ f.append(tx,el("button",L("📨 بھیجیں","📨 Send"),null,"on"),m);
+ f.onsubmit=async e=>{e.preventDefault();const t=tx.value.trim();if(!t)return;if(Date.now()-sent<30000){m.textContent=L("تھوڑا انتظار کریں","Please wait a moment");return}
+  m.textContent="⏳";try{const res=await fetch(PEND+"?key="+KEY,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({fields:{t:{stringValue:t},at:{integerValue:String(Date.now())}}})});if(!res.ok)throw 0;sent=Date.now();tx.value="";pend=null;m.textContent=L("✅ بھیج دی گئی، منظوری کے بعد نظر آئے گی","✅ Sent. It will appear after approval")}catch(x){m.textContent=L("❌ نہیں بھیجی گئی","❌ Not sent")}};
+ o.append(f);
+ if(!admin)return;if(pend===null){loadPend();return}
+ pend.forEach(p=>{const a=el("article"),x=el("p",p.t);x.dir="auto";const done=()=>send(PEND+"/"+p.id,"DELETE").then(()=>{pend=pend.filter(q=>q!==p);draw()});
+  a.append(el("small",p.p=="report"?L("🚩 شکایت","🚩 Report"):p.p?L("💬 تبصرہ، منظوری باقی","💬 Comment waiting"):L("⏳ منظوری باقی","⏳ Waiting for approval")),x,p.p=="report"?"":el("button","✅",async e=>{e.target.disabled=true;try{if(p.p){await send(ROOT+"/comments","POST",{fields:{p:{stringValue:p.p},t:{stringValue:p.t},at:{integerValue:String(Date.now())}}});at2=0}else await send(DB,"POST",{fields:{cat:{stringValue:"_trend"},t:{stringValue:p.t},r:{stringValue:toRoman(p.t)},at:{integerValue:String(Date.now())}}});await done();await refresh();draw()}catch(z){e.target.disabled=false}}),sure("🗑️",()=>done().catch(()=>{})));o.append(a)})}
+function menu(){
+ const sh=el("div",null,e=>{if(e.target===sh)sh.remove()},"shade"),n=el("div",null,null,"side"),go=p=>()=>{sh.remove();page=p;cur=null;q="";draw()};
+ const url=location.origin+location.pathname;
+ const share=el("button",L("📤 ایپ شیئر کریں","📤 Share app"),()=>navigator.share?navigator.share({title:"Urdu Poetry",url}).catch(()=>{}):copy(url,share));
+ n.append(el("button",L("🏠 ہوم","🏠 Home"),go("home")),el("button",L("🔥 ٹرینڈنگ","🔥 Trending"),go("trend")),el("button",L("⚙️ سیٹنگ (رنگ، زبان)","⚙️ Settings (colour, language)"),go("set")),el("button",L("⭐ ریٹ کریں","⭐ Rate us"),e=>e.target.textContent=L("پلے اسٹور پر آنے کے بعد","Available once on Play Store")),share,el("h3",L("کیٹیگریز","Categories")));
+ all().forEach(c=>n.append(el("button",c.ic+" "+L(c.ur,c.en),()=>{sh.remove();page="home";cur=c.id;draw()})));
+ sh.append(n);document.body.append(sh)}
+const post=(cat,t,r)=>send(DB,"POST",{fields:{cat:{stringValue:cat},t:{stringValue:t},r:{stringValue:r},at:{integerValue:String(Date.now())}}});
+async function removePoem(t,cp){const i=mine.findIndex(m=>m[1]==t);
+ if(cp)await send(DB+"/"+cp.id,"DELETE");else if(i>=0){mine.splice(i,1);save("mine",mine)}else await post("_hide",t,"");
+ if(cp){cloud=cloud.filter(p=>p!==cp);save("cloud",cloud)}await refresh();draw()}
+function editor(a,t,cp){
+ const tx=el("textarea"),m=el("div");tx.rows=5;tx.value=t;tx.dir="auto";
+ const ok=el("button",L("💾 محفوظ کریں","💾 Save"),async()=>{const v=tx.value.trim();if(!v||v===t){draw();return}ok.disabled=true;m.textContent="⏳";
+  try{const i=mine.findIndex(x=>x[1]==t),r=toRoman(v);
+   if(cp){await send(DB+"/"+cp.id+"?updateMask.fieldPaths=t&updateMask.fieldPaths=r","PATCH",{fields:{t:{stringValue:v},r:{stringValue:r}}});cp.t=v;cp.r=r}
+   else if(i>=0){mine[i][1]=v;mine[i][2]=r;save("mine",mine)}
+   else{const k=D.findIndex(d=>d[2].includes(t));if(k<0)throw 0;await post(String(k),v,r);await post("_hide",t,"")}
+   R[v]=r;await refresh();draw()}catch(e){ok.disabled=false;m.textContent=L("❌ محفوظ نہیں ہوئی، دوبارہ لاگ اِن کریں","❌ Not saved, log in again")}},"on");
+ a.textContent="";a.append(tx,ok,el("button",L("واپس","Cancel"),draw),m)}
+function daily(o){const a=all().filter(c=>c.id!==8).flatMap(poems);if(!a.length)return;const c=card(a[Math.floor(Date.now()/864e5)%a.length]);c.classList.add("today");c.prepend(el("small",L("🌟 آج کا انتخاب","🌟 Pick of the day")));o.append(c)}
+function photo(text){
+ const v=el("div",null,null,"status"),c=el("canvas"),x=c.getContext("2d");c.width=1080;c.height=1350;c.style.cssText="max-width:100%;max-height:60vh;border-radius:1rem";
+ const G=[["#3b1a75","#ec4899"],["#0f766e","#0f172a"],["#1e3a8a","#06b6d4"],["#7c2d12","#f59e0b"],["#111111","#4b5563"]];let bg=0,img=null,scene=null,color="#ffffff",face=set.font||"Noto Nastaliq Urdu",base=96;
+ const dot=(a,b,r,f)=>{x.fillStyle=f;x.beginPath();x.arc(a,b,r,0,7);x.fill()},box2=(a,b,w,h,f)=>{x.fillStyle=f;x.fillRect(a,b,w,h)},tri=(p,f)=>{x.fillStyle=f;x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(p[2],p[3]);x.lineTo(p[4],p[5]);x.fill()};
+ const sky=(a,b)=>{const g=x.createLinearGradient(0,0,0,1350);g.addColorStop(0,a);g.addColorStop(1,b);box2(0,0,1080,1350,g)};
+ const flower=(a,b,r,f)=>{if(b>700)box2(a-4,b,8,1350-b,"#2f6b3a");for(let i=0;i<6;i++)dot(a+r*Math.cos(i*1.047),b+r*Math.sin(i*1.047),r*.7,f);dot(a,b,r*.55,"#ffd54a")};
+ const SC={"🌸":()=>{sky("#2a1040","#6b2458");[[110,1130,50,"#ff7aa8"],[270,1200,62,"#ff9ec4"],[460,1250,44,"#c58bff"],[640,1220,58,"#ff6f91"],[820,1160,48,"#ffb3c7"],[975,1210,60,"#d17bff"],[120,150,44,"#ff9ec4"],[960,140,54,"#ff7aa8"]].forEach(f=>flower(...f))},
+  "🚗":()=>{sky("#1b1f4b","#e0764f");dot(830,260,90,"#ffd58a");box2(0,1150,1080,200,"#23232b");for(let i=40;i<1080;i+=180)box2(i,1245,90,12,"#eee");x.fillStyle="#d7263d";x.beginPath();x.roundRect(300,1040,480,110,40);x.roundRect(410,965,250,110,50);x.fill();box2(440,990,90,60,"#bfe6ff");box2(550,990,80,60,"#bfe6ff");[400,680].forEach(a=>{dot(a,1155,55,"#111");dot(a,1155,22,"#bbb")})},
+  "🏞️":()=>{sky("#2b6cb0","#f6c28b");dot(220,240,80,"#fff1b8");tri([-100,1100,330,620,760,1100],"#3f5f73");tri([330,1100,760,700,1200,1100],"#2f4858");box2(0,1080,1080,270,"#1f5c43");[90,200,880,990].forEach(a=>{box2(a-8,1100,16,80,"#5a3b22");tri([a-70,1110,a,940,a+70,1110],"#123d2c")})},
+  "🌙":()=>{sky("#050818","#1c2456");for(let i=0;i<90;i++)dot((i*397)%1080,(i*211)%1000,1+i%3,"#fff");dot(820,230,100,"#ffe8a3");dot(865,205,90,"#0a0f28");tri([-200,1350,300,1080,800,1350],"#0b0d1a");tri([300,1350,820,1040,1300,1350],"#080a14")},
+  "❤️":()=>{sky("#3a0a1e","#8e1b47");x.textAlign="center";[[130,190,110],[930,150,70],[200,1180,80],[880,1200,130],[540,120,50],[560,1150,60]].forEach(h=>{x.font=h[2]+"px serif";x.fillText("❤️",h[0],h[1])})}};
+ const paint=()=>{if(scene){x.save();x.scale(1,c.height/1350);SC[scene]();x.restore()}else if(img){const k=Math.max(1080/img.width,c.height/img.height);x.drawImage(img,(1080-img.width*k)/2,(c.height-img.height*k)/2,img.width*k,img.height*k)}else{const g=x.createLinearGradient(0,0,1080,c.height);g.addColorStop(0,G[bg][0]);g.addColorStop(1,G[bg][1]);x.fillStyle=g;x.fillRect(0,0,1080,c.height)}
+  
+  let size=base,lines;const font=()=>x.font=size+'px "'+face+'"';
+  do{font();lines=[];text.split("\n").forEach(p=>{let l="";p.split(" ").forEach(w=>{const n=l?l+" "+w:w;if(l&&x.measureText(n).width>900){lines.push(l);l=w}else l=n});lines.push(l)});size-=4}while(lines.length*(size+4)*2.1>c.height*.75&&size>24);
+  size+=4;font();x.fillStyle=color;x.textAlign="center";x.direction=/[\u0600-\u06FF]/.test(text)?"rtl":"ltr";x.shadowColor="#000a";x.shadowBlur=12;
+  lines.forEach((l,i)=>x.fillText(l,540,c.height*.48+(i-(lines.length-1)/2)*size*2.1));x.font="30px sans-serif";x.direction="ltr";x.fillStyle="#ffd58a";x.fillText("fassi_writes",540,c.height-60);x.shadowBlur=0};
+ const row=el("div",null,null,"row");G.forEach((g,i)=>{const b=el("button","●",()=>{bg=i;img=null;scene=null;paint()});b.style.color=g[1];row.append(b)});
+ const file=el("input");file.type="file";file.accept="image/*";file.onchange=async()=>{if(file.files[0]){img=await createImageBitmap(file.files[0]);scene=null;paint()}};
+ const dl=el("button","⬇️ Save",()=>{const a=el("a");a.href=c.toDataURL("image/jpeg",.92);a.download="urdu-poetry.jpg";a.click()},"on");
+ const sh=el("button","📤 Share",()=>c.toBlob(async b=>{try{await navigator.share({files:[new File([b],"poetry.jpg",{type:"image/jpeg"})]})}catch(e){}},"image/jpeg",.92));
+ const act=el("div",null,null,"row");act.append(dl,sh,el("button","✕",()=>v.remove()));const ta=el("textarea");ta.rows=3;ta.dir="auto";ta.value=text;ta.placeholder=L("اپنی شاعری یہاں لکھیں","Write your poetry here");ta.oninput=()=>{text=ta.value;paint()};v.style.overflow="auto";v.style.justifyContent="flex-start";const sr=el("div",null,null,"row");Object.keys(SC).forEach(k=>sr.append(el("button",k,()=>{scene=k;img=null;paint()})));
+ const cr=el("div",null,null,"row");["#ffffff","#ffd58a","#ff9ec4","#8ee7ff","#a7f3a0","#111111"].forEach(k=>{const b=el("button","",()=>{color=k;paint()});b.style.cssText="background:"+k+";width:2.2rem;height:2.2rem;flex:none;border-radius:50%";b.ariaLabel=k;cr.append(b)});
+ const fs2=el("select");FONTS.forEach(([val,n])=>fs2.add(new Option(n,val)));fs2.value=face;fs2.onchange=()=>{face=fs2.value;paint();document.fonts.load('40px "'+face+'"',text).then(paint)};
+ const zr=el("div",null,null,"row");[[1080,"⬜ Post 1:1"],[1350,"📱 4:5"],[1920,"📲 Status 9:16"]].forEach(([h,n])=>{const b=el("button",n,()=>{c.height=h;[...zr.children].forEach(y=>y.classList.toggle("on",y===b));paint()},h===c.height?"on":"");zr.append(b)});
+ zr.append(el("button","A−",()=>{base=Math.max(48,base-16);paint()}),el("button","A+",()=>{base=Math.min(176,base+16);paint()}));zr.style.flexWrap="wrap";zr.style.justifyContent="center";
+ v.append(c,zr,ta,sr,row,cr,fs2,file,act);scene="🌸";document.body.append(v);paint();document.fonts.ready.then(paint)}
 function card(t){
  const a=el("article");let shown=set.lang=="en"&&R[t]||t;const p=el("p",shown);p.dir="auto";
  const cp=el("button","📋 Copy",()=>copy(shown,cp));
  const sh=el("button","📤 Share",()=>{navigator.share?navigator.share({text:shown}).catch(e=>{if(e.name!="AbortError")copy(shown,sh)}):copy(shown,sh)});
  const h=el("button",fav.includes(t)?"❤️":"🤍",()=>{fav=fav.includes(t)?fav.filter(x=>x!=t):[...fav,t];save("fav",fav);draw()});h.ariaLabel="Favourite";
  const w=el("button","🟢 WhatsApp",()=>window.open("https://wa.me/?text="+encodeURIComponent(shown),"_blank"));
- cp.ariaLabel=cp.title="Copy";sh.ariaLabel=sh.title="Share";w.ariaLabel=w.title="WhatsApp";const acts=el("div",null,null,"acts");const st=el("button","📱 Status",()=>{const v=el("div",null,()=>v.remove(),"status"),x=el("p",shown);x.dir="auto";v.append(x,el("small","fassi_writes"),el("span",L("اسکرین شاٹ لیں · بند کرنے کے لیے دبائیں","Take a screenshot · tap to close")));document.body.append(v)});acts.append(h,cp,sh,w,st);a.append(p,acts);
- if(R[t])a.append(el("button",shown===t?"Roman":"اردو",e=>{shown=shown===t?R[t]:t;p.textContent=shown;e.target.textContent=shown===t?"Roman":"اردو"}));
+ cp.ariaLabel=cp.title="Copy";sh.ariaLabel=sh.title="Share";w.ariaLabel=w.title="WhatsApp";const acts=el("div",null,null,"acts");const st=el("button","📱 Status",()=>{const v=el("div",null,()=>v.remove(),"status"),x=el("p",shown);x.dir="auto";v.append(x,el("small","fassi_writes"),el("span",L("اسکرین شاٹ لیں · بند کرنے کے لیے دبائیں","Take a screenshot · tap to close")));document.body.append(v)});const ph=el("button","🖼️ Photo",()=>photo(shown));
+ const rp=el("button","🚩 Report",async()=>{if(!rp.dataset.ok){rp.dataset.ok=1;rp.textContent=L("🚩 پکا؟","🚩 Sure?");return}rp.disabled=true;try{const res=await fetch(PEND+"?key="+KEY,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({fields:{t:{stringValue:t.slice(0,900)},p:{stringValue:"report"},at:{integerValue:String(Date.now())}}})});if(!res.ok)throw 0;rp.textContent="✅"}catch(e){rp.textContent="❌"}});
+ const more=el("button","📤 Share",()=>{
+  const v=el("div",null,e=>{if(e.target===v)v.remove()},"shade"),n=el("div",null,null,"sheet");
+  const go=(label,url)=>el("button",label,()=>{copy(shown,el("button"));window.open(url,"_blank")});
+  w.textContent="🟢 WhatsApp";st.textContent="📱 Status";ph.textContent=L("🖼️ تصویر پر","🖼️ On photo");sh.textContent=L("📤 دوسری ایپس","📤 More apps");
+  n.append(w,go("🔵 Facebook","https://www.facebook.com/"),go("🟣 Instagram","https://www.instagram.com/"),sh,st,ph,rp,el("small",L("فیس بک اور انسٹاگرام پر شاعری کاپی ہو جاتی ہے، وہاں پیسٹ کریں","For Facebook and Instagram the text is copied. Paste it there")));
+  v.append(n);document.body.append(v)});
+ acts.append(h,cp,more);a.append(p,acts);
+ if(R[t])acts.append(el("button",shown===t?"Roman":"اردو",e=>{shown=shown===t?R[t]:t;p.textContent=shown;e.target.textContent=shown===t?"Roman":"اردو"}));
  const i=mine.findIndex(m=>m[1]==t);
- const cp2=cloud.find(p=>p.t===t);
- if(admin&&cp2)acts.append(sure("🗑️ سب سے",()=>send(DB+"/"+cp2.id,"DELETE").then(()=>{cloud=cloud.filter(p=>p!==cp2);save("cloud",cloud);draw()},()=>alert(L("حذف نہیں ہوا، دوبارہ لاگ اِن کریں","Not deleted, log in again")))));
- else if(admin&&i>=0)acts.append(sure("🗑️",()=>{mine.splice(i,1);save("mine",mine);draw()}));
+ if(admin){const cp2=cloud.find(p=>p.t===t&&p.cat[0]!=="_"||p.t===t&&p.cat==="_trend");
+  acts.append(el("button","✏️ Edit",()=>editor(a,t,cp2)),sure("🗑️ Delete",()=>removePoem(t,cp2).catch(()=>alert("❌"))))}
  return a}
 function list(o,items){items.forEach(t=>o.append(card(t)));if(!items.length)o.append(el("p",L("ابھی یہاں کچھ نہیں","Nothing here yet"),null,"box"))}
 function grid(o){
@@ -198,30 +305,36 @@ function writePage(o){
 function settings(o){
  const box=(title,...kids)=>{const b=el("div",null,null,"box"),r=el("div",null,null,"row");r.append(...kids);b.append(el("div",title),r);o.append(b);return b};
  const opt=(k,v,label)=>el("button",label,()=>{set[k]=v;save("set",set);apply();draw()},set[k]===v?"on":"");
+ const ab=el("div",null,null,"box"),mail=el("a","✉️ fasi12344321@gmail.com"),pv=el("a",L("🔒 پرائیویسی پالیسی","🔒 Privacy Policy"));mail.href="mailto:fasi12344321@gmail.com";pv.href="privacy.html";mail.style.color=pv.style.color="#ffd58a";
+ ab.append(el("div",L("ℹ️ ایپ کے بارے میں","ℹ️ About")),el("div","Urdu Poetry · fassi_writes"),mail,el("br"),pv);o.append(ab);
  if(taps>=5){const em=el("input"),pw=el("input"),msg=el("div");em.type="email";em.placeholder="Email";pw.type="password";pw.placeholder="Password";em.dir=pw.dir="ltr";
   const login=el("button","Login",async()=>{msg.textContent="⏳";try{const res=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key="+KEY,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:em.value.trim(),password:pw.value,returnSecureToken:true})});const j=await res.json();if(!j.idToken)throw 0;token=j.idToken;admin=true;draw()}catch(x){msg.textContent=L("❌ لاگ اِن نہیں ہوا","❌ Login failed")}},"on");
   box("🔐 Admin").append(...(admin?[el("button","Logout",()=>{token=null;admin=false;taps=0;draw()})]:[em,pw,login,msg]))}
- const nm=el("input");nm.value=set.name||"";nm.placeholder="Urdu Poetry";
- box(L("✏️ ایپ کا نام","✏️ App name")).append(nm,el("button",L("محفوظ کریں","Save"),()=>{set.name=nm.value.trim();save("set",set);draw()},"on"));
+ if(admin){const nm=el("input");nm.value=set.name||"";nm.placeholder="Urdu Poetry";
+ box(L("✏️ ایپ کا نام","✏️ App name")).append(nm,el("button",L("محفوظ کریں","Save"),()=>{set.name=nm.value.trim();save("set",set);draw()},"on"));}
  box(L("🌐 زبان","🌐 Language"),opt("lang","ur","اردو"),opt("lang","en","English"));
  box(L("🎨 رنگ","🎨 Colour"),opt("theme",0,"🟣"),opt("theme",1,"🟢"),opt("theme",2,"🔵"),opt("theme",3,"🟠"));
+ box(L("✒️ لکھائی کا انداز","✒️ Font style"),...FONTS.map(([v,n])=>{const b=opt("font",v,n);b.style.fontFamily='"'+v+'"';return b}));
  box(L("🔠 لکھائی کا سائز","🔠 Text size"),opt("size",0,"A−"),opt("size",1,"A"),opt("size",2,"A+"));
- const n=el("input"),ic=el("input");n.placeholder=L("نئی کیٹیگری کا نام","New category name");ic.placeholder=L("آئیکن (مثلاً 🌸)","Icon (e.g. 🌸)");
+ if(!admin)return;
+ const n=el("input"),rn=el("input"),ic=el("input"),cm=el("div");n.placeholder="اردو نام";rn.placeholder="Roman / English name";rn.dir="ltr";ic.placeholder=L("آئیکن (مثلاً 🌸)","Icon (e.g. 🌸)");
  const b=box(L("🗂️ کیٹیگریز","🗂️ Categories"));
- b.append(n,ic,el("button",L("➕ شامل کریں","➕ Add"),()=>{if(!n.value.trim())return;cats.push({id:"c"+Date.now(),n:n.value.trim(),ic:ic.value.trim()||"📌"});save("cats",cats);draw()},"on"));
- all().forEach(c=>{const r=el("div",null,null,"row");r.append(el("span",c.ic+" "+L(c.ur,c.en)));if(admin)r.append(sure("🗑️",()=>{gone.push(c.id);save("gone",gone);draw()}));b.append(r)});
+ b.append(n,rn,ic,el("button",L("➕ سب کے لیے شامل کریں","➕ Add for everyone"),async()=>{const u=n.value.trim();if(!u)return;cm.textContent="⏳";try{await send(DB,"POST",{fields:{cat:{stringValue:"_cat"},t:{stringValue:u},r:{stringValue:rn.value.trim()||toRoman(u)},ic:{stringValue:ic.value.trim()||"📌"},at:{integerValue:String(Date.now())}}});await refresh();draw()}catch(e){cm.textContent="❌"}},"on"),cm);
+ all().forEach(c=>{const r=el("div",null,null,"row");r.append(el("span",c.ic+" "+L(c.ur,c.en)));if(admin)r.append(sure("🗑️",()=>{if(c.doc)return send(DB+"/"+c.doc,"DELETE").then(()=>{cloud=cloud.filter(p=>p.id!==c.doc);save("cloud",cloud);draw()},()=>{});gone.push(c.id);save("gone",gone);draw()}));b.append(r)});
  if(admin&&gone.length)b.append(el("button",L("↩️ حذف شدہ واپس لائیں","↩️ Restore deleted"),()=>{gone=[];save("gone",gone);draw()}))}
+const FONTS=[["Noto Nastaliq Urdu","نستعلیق"],["Gulzar","گلزار"],["Amiri","امیری"],["Lateef","لطیف"],["Aref Ruqaa","رقعہ"],["Reem Kufi","کوفی"]];
 function apply(){
+ document.body.style.fontFamily='"'+(set.font||FONTS[0][0])+'","Noto Nastaliq Urdu",sans-serif';
  const c=[["#8b5cf6","#ec4899"],["#059669","#0d9488"],["#2563eb","#06b6d4"],["#ea580c","#db2777"]][set.theme],r=document.documentElement;
  r.style.setProperty("--a",c[0]);r.style.setProperty("--b",c[1]);r.style.setProperty("--fs",[1.05,1.25,1.6][set.size]+"rem");r.lang=set.lang;r.dir=L("rtl","ltr")}
 function draw(){
  const o=$("out"),top=$("top"),ft=$("foot");o.textContent=top.textContent=ft.textContent="";$("title").textContent="🪶 "+(set.name||L("Urdu Poetry","Urdu Poetry"));$("sname")&&($("sname").textContent=set.name||"Urdu Poetry");
  [["home",L("شاعری","Poetry")],[21,L("کہانی","Stories")],["wall",L("وال پیپر","Wallpaper")],["pic",L("اردو","Urdu")],[22,L("ہندی","Hindi")],[23,"English"]].forEach(([k,n])=>top.append(el("button",n,()=>{if(typeof k=="number"){page="home";cur=k}else{page=k;cur=null}draw()},(page=="home"?(cur??"home"):page)===k?"on":"")));
- [["home","🏠",L("ہوم","Home")],["fav","❤️",L("پسندیدہ","Saved")],["write","✍️",L("لکھیں","Write")],["set","⚙️",L("سیٹنگ","Settings")]].forEach(([k,i,n])=>{const b=el("button",n,()=>{page=k;cur=null;q="";draw()},page==k?"on":"");b.prepend(el("b",i));ft.append(b)});
- if(page=="fav")list(o,fav);else if(page=="write")writePage(o);else if(page=="set")settings(o);
+ [["home","🏠",L("ہوم","Home")],["trend","🔥",L("ٹرینڈنگ","Trending")],["fav","❤️",L("پسندیدہ","Saved")],["write","✍️",L("لکھیں","Write")],["set","⚙️",L("سیٹنگ","Settings")]].forEach(([k,i,n])=>{const b=el("button",n,()=>{page=k;cur=null;q="";draw()},page==k?"on":"");b.prepend(el("b",i));ft.append(b)});
+ if(page=="trend"){o.append(el("h2","🔥 "+L("ٹرینڈنگ","Trending")));trendForm(o);const tl=cloud.filter(p=>p.cat!="_cat"&&p.cat!="_hide").slice(0,30);tl.forEach(p=>{const a=card(p.t);social(a,p);o.append(a)});if(!tl.length)list(o,[]);loadSocial()}else if(page=="fav")list(o,fav);else if(page=="write")writePage(o);else if(page=="set")settings(o);
  else if(page=="wall"||page=="pic")gallery(o,page);
  else if(cur!==null){const c=all().find(c=>c.id===cur);const bk=el("button",L("→","←"),()=>{cur=null;draw()},"back");bk.ariaLabel="Back";o.append(bk);if(c){o.append(el("button",L("➕ اپنی شاعری شامل کریں","➕ Add your poetry"),()=>{pick=c.id;page="write";cur=null;draw()},"on"));o.append(el("h2",c.ur+" · "+c.en))}list(o,c?poems(c):[])}
- else grid(o)}
+ else{o.append(el("button",L("🖼️ اپنی تصویر پر شاعری لکھیں","🖼️ Write poetry on your photo"),()=>photo(""),"on wide"));daily(o);grid(o)}}
 $("lang").onclick=()=>{set.lang=L("en","ur");save("set",set);apply();draw()};
 const d0=draw;draw=()=>{d0();$("lang").textContent=L("🌐 Roman","🌐 اردو")};
 $("title").onclick=()=>{if(++taps===5){page="set";cur=null;draw()}};
@@ -229,6 +342,10 @@ const d1=draw;let back=false;
 draw=()=>{d1();if(back)return;const h=history.state;if(!h||h.page!==page||h.cur!==cur)history[h?"pushState":"replaceState"]({page,cur},"")};
 addEventListener("popstate",e=>{if(!e.state)return;({page,cur}=e.state);q="";back=true;apply();draw();back=false});
 mine.forEach(m=>{if(m[2])R[m[1]]=m[2]});
+let seen="";const d3=draw;draw=()=>{d3();const k=page+"|"+cur;if(k!==seen){seen=k;history.scrollRestoration="manual";scrollTo(0,0)}};
+const tick=()=>$("clock").textContent="🕒 "+new Date().toLocaleString("en-GB",{weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit",second:"2-digit",hour12:true});
+tick();setInterval(tick,1000);
+$("menu").onclick=menu;
 roman();apply();draw();refresh();
 </script>
 <script>navigator.serviceWorker&&navigator.serviceWorker.register("sw.js")</script>
