@@ -251,6 +251,12 @@ nav.foot button::after{font-size:.62rem!important}
 /* Compact sidebar: identical physical size in Urdu and English */
 .side{width:min(14rem,76vw)!important;box-sizing:border-box;padding:calc(.8rem + env(safe-area-inset-top)) .65rem!important;gap:.4rem!important}
 .side button{box-sizing:border-box;max-width:100%;padding:.65rem .7rem!important;font-size:.92rem!important}
+/* smaller side menu */
+.side{width:min(11.5rem,62vw)!important;gap:.3rem!important;text-align:left}
+.side button{padding:.3rem .55rem!important;font-size:.78rem!important;line-height:1.5!important;text-align:left;flex:none}
+.side h3{font-size:.8rem;margin:.3rem 0}
+.sublist{display:flex;flex-direction:column;gap:.3rem;padding-left:.7rem;flex:none}
+.sublist[hidden]{display:none}
 </style>
 <link rel="manifest" href="manifest.json">
 </head>
@@ -370,11 +376,15 @@ function trendForm(o){
  pend.forEach(p=>{const a=el("article"),x=el("p",p.t);x.dir="auto";const done=()=>send(PEND+"/"+p.id,"DELETE").then(()=>{pend=pend.filter(q=>q!==p);draw()});
   a.append(el("small",p.p=="report"?L("🚩 شکایت","🚩 Report"):p.p?L("💬 تبصرہ، منظوری باقی","💬 Comment waiting"):L("⏳ منظوری باقی","⏳ Waiting for approval")),x,p.p=="report"?"":el("button","✅",async e=>{e.target.disabled=true;try{if(p.p){await send(ROOT+"/comments","POST",{fields:{p:{stringValue:p.p},t:{stringValue:p.t},at:{integerValue:String(Date.now())}}});at2=0}else await send(DB,"POST",{fields:{cat:{stringValue:"_trend"},t:{stringValue:p.t},r:{stringValue:toRoman(p.t)},at:{integerValue:String(Date.now())}}});await done();await refresh();draw()}catch(z){e.target.disabled=false}}),sure("🗑️",()=>done().catch(()=>{})));o.append(a)})}
 function menu(){
- const sh=el("div",null,e=>{if(e.target===sh)sh.remove()},"shade"),n=el("div",null,null,"side"),go=p=>()=>{sh.remove();page=p;cur=null;q="";draw()};
+ const sh=el("div",null,e=>{if(e.target===sh)sh.remove()},"shade"),n=el("div",null,null,"side"),go=p=>()=>{sh.remove();page=p;cur=null;q="";draw()};n.dir="ltr";
  const url=location.origin+location.pathname;
- const share=el("button",L("📤 ایپ شیئر کریں","📤 Share app"),()=>navigator.share?navigator.share({title:"Urdu Poetry",url}).catch(()=>{}):copy(url,share));
- n.append(el("button",L("🏠 ہوم","🏠 Home"),go("home")),el("button",L("🔥 ٹرینڈنگ","🔥 Trending"),go("trend")),el("button",L("⚙️ سیٹنگ","⚙️ Settings"),go("set")),el("button",L("⭐ ریٹ کریں","⭐ Rate us"),e=>e.target.textContent=L("پلے اسٹور پر آنے کے بعد","Available once on Play Store")),share,el("h3",L("کیٹیگریز","Categories")));
- all().forEach(c=>n.append(el("button",c.ic+" "+L(c.ur,c.en),()=>{sh.remove();page="home";cur=c.id;draw()})));
+ const share=el("button","📤 Share app",()=>navigator.share?navigator.share({title:"Urdu Poetry",url}).catch(()=>{}):copy(url,share));
+ n.append(el("button","🏠 Home",go("home")),el("button","🔥 Trending",go("trend")),el("button","⚙️ Settings",go("set")),el("button","⭐ Rate us",e=>e.target.textContent="Available once on Play Store"),share);
+ const list3=el("div",null,null,"sublist");list3.hidden=true;
+ all().forEach(c=>list3.append(el("button",c.ic+" "+c.en,()=>{sh.remove();page="home";cur=c.id;draw()})));
+ const cats2=el("button","📂 Categories ▾",()=>{list3.hidden=!list3.hidden;cats2.textContent=list3.hidden?"📂 Categories ▾":"📂 Categories ▴"});
+ const info=el("div",null,null,"sublist");info.hidden=true;info.append(el("div","Urdu Poetry by fassi_writes. Read, save and share Urdu poetry."));
+ n.append(cats2,list3,el("button","🔒 Privacy Policy",()=>{location.href="privacy.html"}),el("button","ℹ️ About",()=>{info.hidden=!info.hidden}),info,el("button","✉️ Contact Us",()=>{location.href="mailto:fasi12344321@gmail.com"}));
  sh.append(n);document.body.append(sh)}
 const post=(cat,t,r)=>send(DB,"POST",{fields:{cat:{stringValue:cat},t:{stringValue:t},r:{stringValue:r},at:{integerValue:String(Date.now())}}});
 async function removePoem(t,cp){const i=mine.findIndex(m=>m[1]==t);
